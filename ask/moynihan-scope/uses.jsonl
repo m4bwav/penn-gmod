@@ -1,0 +1,5 @@
+{"t": "2026-11-27T07:34:10-06:00", "kind": "read", "by": "agent"}
+{"t": "2026-11-27T08:02:53-06:00", "kind": "read", "by": "agent"}
+{"t": "2026-11-27T08:05:40-06:00", "kind": "read", "by": "agent"}
+{"t": "2026-12-03T19:30:47-06:00", "kind": "read", "by": "agent"}
+{"t": "2026-12-03T19:30:56-06:00", "kind": "consumed", "by": "sweep-2026-12-03", "note": "Moynihan Train Hall skipped; map stays 1910-only; next work is polishing the 1910 station. Recorded in decisions/2026-12-03-no-moynihan.md and HANDOFF."}

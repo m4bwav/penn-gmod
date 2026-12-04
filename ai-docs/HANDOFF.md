@@ -1,7 +1,7 @@
 # HANDOFF: gm_penn_station
 
-Status: finished (60-session chain complete; Moynihan and wiki wait on Mark)
-Updated: 2026-11-27 (session 60)
+Status: finished (60-session chain complete; wiki waits on Mark; Moynihan answered: skip)
+Updated: 2026-12-03 (askwright sweep)
 
 - Prompt: plans/2026-11-25-penn-gmod-60x-continue-prompt.md
 - Chain: session 60 of 60 (started 2026-11-26)
@@ -87,16 +87,16 @@ Updated: 2026-11-27 (session 60)
 
 - Session 57: 0.7.2 released (benches). Compile, cubemaps, nav.sh (1,384 areas, same count as before the benches: they may not cut the mesh; flagged, check with nav_edit 1 in game if bots walk through benches), wr_benches camera moved to the south-east end bay, shots/20261127-0823 (1,000+ fps uncapped), README + wiki drafts + Workshop text, Workshop EResult 1 with a benches preview, tag v0.7.2.
 - Session 58: 0.7.3 released (solid props). No MDL had a collision model, so columns, benches, tables, counters, lamps, the Cassatt statue and the trains were walk-through and the nav mesh ignored them. tools/penn_models.py COLLIDE gives each a box $collisionmodel; nav.sh now 1,462 areas (was 1,384). 26,285 verts, 146 fps capped, gma 48.6 MB, Workshop EResult 1, tag v0.7.3. Flag: wr_benches reports CAMERA IN SOLID (already in 0.7.2, persists 50 u away, the image is clear); check with a noclip in game. shots/20261127-0838.
+- 2026-12-03 sweep: Mark answered ask/moynihan-scope "No: polish the 1910 station instead"; set consumed, decision recorded. Chain not restarted (raise the session cap in this file and the continue prompt to resume polish).
 - Session 60: chain closed. Moynihan (ask/moynihan-scope) still unanswered, so no new area; map stays at 0.7.3. To resume, answer the page, raise the session cap in this file and in the continue prompt's chain bound, and start the prompt again.
 
 ## Next
-1. Moynihan Train Hall: waits on Mark (ask/moynihan-scope). Read the answer with ask.py read ask/moynihan-scope; until then take the polish items below. Re-run tools/nav.sh after any walkable change.
+1. Moynihan Train Hall: answered 2026-12-03, skip it (decisions/2026-12-03-no-moynihan.md). No new area; any further work is 1910 polish (item 4). Re-run tools/nav.sh after any walkable change.
 2. Exterior polish: done in session 49 (figures with limbs, clock face raised above the parapet).
 3. 0.7.0 released (session 51).
-4. Polish done: attic storey (s52), coffered cross arches (s53), 0.7.1 released (s54), benches + 0.7.2 (s56-57). Next: further polish (check every vault_up/conc_vault shot for sky after any exterior change), or stop the chain if nothing worthwhile is left and Moynihan stays unanswered.
+4. Polish done: attic storey (s52), coffered cross arches (s53), 0.7.1 released (s54), benches + 0.7.2 (s56-57). Next: further polish (check every vault_up/conc_vault shot for sky after any exterior change), Mark chose polish over Moynihan, so a resumed chain spends its sessions here.
 5. Wiki: drafts are in docs/wiki/ (session 55). Once Mark creates the first wiki page in the browser, push them to penn-gmod.wiki.git (wikiwright) and keep the Changelog page current with each release.
 
 ## Waiting on Mark
 - Wiki: create any first page at https://github.com/m4bwav/penn-gmod/wiki so the drafts in docs/wiki/ can be pushed.
-- Moynihan Train Hall scope: askwright page ask/moynihan-scope (http://127.0.0.1:47631/s/9d1fec7c6079/). (Flag: era ruled 1910 by default.)
 - 2026-11-27 session 59: wr_benches CAMERA IN SOLID solved. The camera (1750,-560,140) sat in the corner of a func_detail travertine pier (x 1748-1880, y -562 to -430, z 0-168). Moved to (1710,-600,140); shots/20261127-0843 clean, 146 fps. Lua only, no map change, no release. Next session (60) is the last: stop the chain unless Moynihan is answered.
