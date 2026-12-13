@@ -572,6 +572,9 @@ DD1_X = 1458           # rear of the DD1 in the train frame; it is 64 ft long
 CL, CW, FLOOR, ROOF = 474, 52, 48, 146   # inside half-length, inside half-width, floor and ceiling over the rail
 DOORX, DOORW, DOORTOP = (-432, 432), 24, 140   # door centres in a coach, half width, head (penn_models DOOR_*)
 TEX_CWALL, TEX_CFLOOR, TEX_CCEIL, TEX_CDOOR = "penn/car_wall", "penn/car_floor", "penn/car_ceil", "penn/car_door"
+GANGW, GANGTOP = 22, 140                 # gangway between coaches (penn_models.py GANG_Y / GANG_Z)
+SEATX = range(-352, 353, 64)             # seat rows in the middle of a coach, clear of the vestibules
+TEX_SEAT, TEX_SEATBACK = "penn/car_seat", "penn/car_floor"   # green plush, mahogany frame
 
 
 def box6(b, tex, faces):
@@ -634,8 +637,24 @@ def trains(W, ents, tracks):
                 x0, x1 = c - CL, c + CL
                 sol.append(inner((x0, -CW - 4, 40, x1, CW + 4, FLOOR), (0, 0, 1), TEX_CFLOOR))
                 sol.append(inner((x0, -CW - 4, ROOF, x1, CW + 4, ROOF + 6), (0, 0, -1), TEX_CCEIL))
-                sol.append(inner((x0 - 4, -CW, FLOOR, x0, CW, ROOF), (1, 0, 0), TEX_CWALL))
-                sol.append(inner((x1, -CW, FLOOR, x1 + 4, CW, ROOF), (-1, 0, 0), TEX_CWALL))
+                for xa, xb, nx, end in ((x0 - 4, x0, 1, c == CARS[0]), (x1, x1 + 4, -1, c == CARS[-1])):
+                    if end:   # train ends stay closed
+                        sol.append(inner((xa, -CW, FLOOR, xb, CW, ROOF), (nx, 0, 0), TEX_CWALL))
+                        continue
+                    for yb in ((-CW, -GANGW), (GANGW, CW)):   # end wall either side of the gangway
+                        sol.append(inner((xa, yb[0], FLOOR, xb, yb[1], ROOF), (nx, 0, 0), TEX_CWALL))
+                    sol.append(inner((xa, -GANGW, GANGTOP, xb, GANGW, ROOF), (nx, 0, 0), TEX_CWALL))
+                if c != CARS[-1]:   # gangway to the next coach: floor, two side walls, roof
+                    g0, g1 = x1 + 4, c + (CARS[1] - CARS[0]) - CL - 4
+                    sol.append(inner((g0, -GANGW, 40, g1, GANGW, FLOOR), (0, 0, 1), TEX_CFLOOR))
+                    sol.append(inner((g0, -GANGW, GANGTOP, g1, GANGW, GANGTOP + 6), (0, 0, -1), TEX_CCEIL))
+                    for yb, ny in (((-GANGW - 4, -GANGW), 1), ((GANGW, GANGW + 4), -1)):
+                        sol.append(inner((g0, yb[0], FLOOR, g1, yb[1], GANGTOP), (0, ny, 0), TEX_SEATBACK))
+                for rx in SEATX:   # 2 + 2 seats either side of the aisle, facing pairs
+                    bx = rx + (14 if (rx // 64) % 2 == 0 else -18)
+                    for ya, yb in ((-CW, -GANGW), (GANGW, CW)):
+                        sol.append(box(*wb(c + rx - 16, ya, FLOOR, c + rx + 16, yb, FLOOR + 18), TEX_SEAT))
+                        sol.append(box(*wb(c + bx, ya, FLOOR + 18, c + bx + 4, yb, FLOOR + 46), TEX_SEATBACK))
                 xs = [x0] + [c + o + s * DOORW for o in DOORX for s in (-1, 1)] + [x1]
                 for sy_ in (-1, 1):   # both sides: walls between and beside the doorways, headers, doors
                     yb = (-CW - 4, -CW) if sy_ < 0 else (CW, CW + 4)

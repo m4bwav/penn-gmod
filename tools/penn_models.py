@@ -368,6 +368,7 @@ def _truck(m, x, r=18, base=8 * FT):
 
 
 DOOR_HW, DOOR_Z = 24, (48, 140)   # pcoach vestibule door openings: half width; sill and head above the rail
+GANG_Y, GANG_Z = 22, (48, 140)   # gangway through the coach ends (half width; sill, head); build_vmf.py GANGW
 DOOR_IN = 3 * FT                  # door centre from each coach end; build_vmf.py trains() matches
 
 
@@ -422,7 +423,11 @@ def coach(m, x0, ln=80 * FT, doors=False):
         for y in (-hw - 1, hw - 1):
             _box(m, "steel", xd - 14, y, zf + 4, xd + 14, y + 2, zb - 10)
     for xe in (x0 - 6, x1):                                                   # diaphragms
-        _box(m, "steel", xe, -30, zf, xe + 6, 30, zb - 6)
+        if doors:   # moving coach: a frame round the walk-through gangway (build_vmf.py GANGW)
+            for b in ((-30, zf, -GANG_Y, zb - 6), (GANG_Y, zf, 30, zb - 6), (-GANG_Y, GANG_Z[1], GANG_Y, zb - 6)):
+                _box(m, "steel", xe, b[0], b[1], xe + 6, b[2], b[3])
+        else:
+            _box(m, "steel", xe, -30, zf, xe + 6, 30, zb - 6)
     xm = (x0 + x1) / 2                                                        # on the letter board
     _letters(m, "letter_tuscan", xm - 8 * FT, xm + 8 * FT, zf + 72, zf + 96, hw)
 
