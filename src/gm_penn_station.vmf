@@ -108354,7 +108354,7 @@ entity
 {
 	"id" "8528"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 0 0"
 	"parentname" "pnt_1_1"
 	"solid" "0"
@@ -125623,7 +125623,7 @@ entity
 {
 	"id" "10237"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 0 0"
 	"parentname" "pnt_1_2"
 	"solid" "0"
@@ -142925,7 +142925,7 @@ entity
 {
 	"id" "11950"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 180 0"
 	"parentname" "pnt_3_1"
 	"solid" "0"
@@ -160194,7 +160194,7 @@ entity
 {
 	"id" "13659"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 180 0"
 	"parentname" "pnt_3_2"
 	"solid" "0"
@@ -177496,7 +177496,7 @@ entity
 {
 	"id" "15372"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 0 0"
 	"parentname" "pnt_5_1"
 	"solid" "0"
@@ -194765,7 +194765,7 @@ entity
 {
 	"id" "17081"
 	"classname" "prop_dynamic"
-	"model" "models/penn/pcoach.mdl"
+	"model" "models/penn/pcoach_end.mdl"
 	"angles" "0 0 0"
 	"parentname" "pnt_5_2"
 	"solid" "0"

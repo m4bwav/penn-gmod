@@ -15,6 +15,7 @@ local CAMS = {
   { "train_arrive", Vector(-1070, -6300, -172), Angle(3, 96, 0), 22 },
   { "train_doors",  Vector(-1050, -4520, -172), Angle(6, 232, 0), 32 },
   { "train_inside", Vector(-1257, -4620, -170), Angle(3, 90, 0), 34 },
+  { "train_rear",   Vector(-1080, -6150, -172), Angle(4, 112, 0), 35 },
   { "from_sw",    Vector(-1560, -440, 420), Angle(6, 28, 0) },
   { "from_nw",    Vector(1560, -440, 420), Angle(6, 152, 0) },
   { "nave_north", Vector(-1600, 0, 72), Angle(-12, 0, 0) },

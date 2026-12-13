@@ -1,0 +1,4 @@
+train_arrive    146 fps
+train_doors     146 fps
+train_inside    146 fps
+train_rear      147 fps
