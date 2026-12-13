@@ -9,6 +9,12 @@ file.Delete("penn_shots_go.txt")
 file.CreateDir("penn_shots")
 
 local CAMS = {
+  -- Moving trains (2026-12-13), first so the 4th value (capture no earlier than this CurTime) catches
+  -- track 1's first train (eastbound, starts about 6 s after spawn) braking along the platform,
+  -- standing with its doors open, and inside its middle coach.
+  { "train_arrive", Vector(-1070, -6300, -172), Angle(3, 96, 0), 22 },
+  { "train_doors",  Vector(-1050, -4520, -172), Angle(6, 232, 0), 32 },
+  { "train_inside", Vector(-1257, -4620, -170), Angle(3, 90, 0), 34 },
   { "from_sw",    Vector(-1560, -440, 420), Angle(6, 28, 0) },
   { "from_nw",    Vector(1560, -440, 420), Angle(6, 152, 0) },
   { "nave_north", Vector(-1600, 0, 72), Angle(-12, 0, 0) },
@@ -25,8 +31,6 @@ local CAMS = {
   { "plat_stairfoot", Vector(-300, -3400, -170), Angle(5, 75, 0) },
   { "plat_long", Vector(-300, -4200, -175), Angle(2, -90, 0) },
   { "plat_tracks", Vector(-628, -5200, -150), Angle(12, 180, 0) },
-  { "train_nose", Vector(-260, -5150, -170), Angle(4, 70, 0) },
-  { "train_side", Vector(-220, -4300, -172), Angle(3, 55, 0) },
   { "conc_clock", Vector(0, -1900, 200), Angle(-25, 90, 0) },
   { "wr_to_conc", Vector(0, 300, 72), Angle(-4, -90, 0) },
   { "arcade_west", Vector(0, 4000, 264), Angle(-4, -90, 0) },
@@ -76,6 +80,7 @@ hook.Add("HUDShouldDraw", "penn_shots", function() if cam then return false end 
 hook.Add("PreDrawViewModel", "penn_shots", function() if cam then return true end end)
 hook.Add("PostRender", "penn_shots", function()
   if not cam then return end
+  if cam[4] and CurTime() < cam[4] then frames = 0; ft = 0; return end
   frames = frames + 1
   if frames > 30 then ft = ft + RealFrameTime() end
   if frames < 90 then return end
