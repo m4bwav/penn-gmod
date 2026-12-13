@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	"$basetexture" "models/debug/debugwhite"
+	"$color2" "[1 0.12 0.06]"
+	"$surfaceprop" "glass"
+}
