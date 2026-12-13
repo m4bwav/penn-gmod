@@ -3,7 +3,8 @@
 -- with player 1: (1) standing on the platform beside a door while it closes is never pushed,
 -- (2) standing in a doorway blocks the door, which reopens and closes once they step in,
 -- (3) walking and jumping in a moving car keeps them inside it, (4) when the train is out of sight
--- they are handed to a train on the other track at the same place in the car, (5) they arrive in it.
+-- they are handed to a train on the other track at the same place in the car, (5) they arrive in it,
+-- (6) they can walk down the aisle through the gangway into the next coach.
 if game.GetMap() ~= "gm_penn_station" then return end
 if not file.Exists("penn_train_go.txt", "DATA") then return end
 file.Delete("penn_train_go.txt")
@@ -91,7 +92,13 @@ hook.Add("PennTrainEvent", "penn_train_test", function(name, ev, d)
       local l = PENN_TRAINS.toCar(t, ply:GetPos())
       log("arrive_with_player %s  car-frame (%.0f, %.0f, %.0f)", PENN_TRAINS.inCar(l) and "PASS" or "FAIL", l.x, l.y, l.z)
       log("sounds: rumble %s, chime %s", tostring(PENN_TRAINS.sounds.rumble), tostring(PENN_TRAINS.sounds.chime))
-      finish()
+      -- (6) from the middle coach's vestibule down the aisle through the gangway into the next coach
+      place(t, Vector(400, 0, 48), 0); walk = CurTime() + 3
+      timer.Simple(4, function()
+        local g = PENN_TRAINS.toCar(t, ply:GetPos())
+        log("gangway %s  car-frame (%.0f, %.0f, %.0f)", (g.x > 560 and math.abs(g.z - 48) < 4) and "PASS" or "FAIL", g.x, g.y, g.z)
+        finish()
+      end)
     end)
   end
 end)
