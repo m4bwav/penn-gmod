@@ -672,7 +672,7 @@ def trains(W, ents, tracks):
                                   parentname=name, movedir="0 %d 0" % (90 if s * d > 0 else 270), speed="36",
                                   lip="2", wait="600", forceclosed="0", dmg="0", spawnflags="4096",
                                   noise1="", noise2="", _minlight="0"))
-                E(ent("prop_dynamic", (tx, oy + d * c, P_RAIL), model="models/penn/pcoach.mdl",
+                E(ent("prop_dynamic", (tx, oy + d * c, P_RAIL), model="models/penn/pcoach%s.mdl" % ("_end" if c == CARS[0] else ""),
                       angles="0 %d 0" % (0 if d > 0 else 180), parentname=name, solid="0", disableshadows="1"))
             E(ent("prop_dynamic", (tx, oy + d * DD1_X, P_RAIL), model="models/penn/pdd1.mdl",
                   angles="0 %d 0" % (0 if d > 0 else 180), parentname=name, solid="0", disableshadows="1"))

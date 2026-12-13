@@ -33,6 +33,7 @@ VMTS = {
               '\t"$phong" "1"\n\t"$phongboost" "1"\n\t"$phongexponent" "12"\n\t"$phongfresnelranges" "[0.3 0.6 1]"\n\t"$surfaceprop" "metal"\n}\n',
     "brunswick": '"VertexLitGeneric"\n{\n\t"$basetexture" "models/debug/debugwhite"\n\t"$color2" "[0.06 0.10 0.07]"\n'
                  '\t"$phong" "1"\n\t"$phongboost" "1"\n\t"$phongexponent" "12"\n\t"$phongfresnelranges" "[0.3 0.6 1]"\n\t"$surfaceprop" "metal"\n}\n',
+    "marker": '"UnlitGeneric"\n{\n\t"$basetexture" "models/debug/debugwhite"\n\t"$color2" "[1 0.12 0.06]"\n\t"$surfaceprop" "glass"\n}\n',
     "carwin": '"UnlitGeneric"\n{\n\t"$basetexture" "models/debug/debugwhite"\n\t"$color2" "[0.42 0.34 0.22]"\n\t"$surfaceprop" "glass"\n}\n',
     # Session 33: gold "PENNSYLVANIA" lettering after the 1910 DD1 photo (refs/photos/The_New_York_improvement_*14573147270).
     "letter_green": '"VertexLitGeneric"\n{\n\t"$basetexture" "models/penn/letter_green"\n\t"$surfaceprop" "metal"\n}\n',
@@ -372,11 +373,14 @@ GANG_Y, GANG_Z = 22, (48, 140)   # gangway through the coach ends (half width; s
 DOOR_IN = 3 * FT                  # door centre from each coach end; build_vmf.py trains() matches
 
 
-def coach(m, x0, ln=80 * FT, doors=False):
+def coach(m, x0, ln=80 * FT, doors=False, closed=False):
     """PRR P70-style steel coach (1910s): Tuscan red body 10 ft wide on two four-wheel trucks, a row
     of lit windows each side, clerestory roof, end vestibules. Built along SMD +x from x0.
     doors=True (pcoach, the moving trains): open vestibule doorways on both sides instead of the
-    painted door plates; the doors themselves are func_door brushes in build_vmf.py trains()."""
+    painted door plates; the doors themselves are func_door brushes in build_vmf.py trains().
+    closed=True (pcoach_end, the rear coach of a moving train): the SMD -x end is shut: a Tuscan end
+    panel, a closed diaphragm with the end door and its window, a buffer beam, steps, grab irons and
+    two red marker lamps; the +x end keeps the gangway frame."""
     x1, hw, zf, zb, zr = x0 + ln, 60, 44, 44 + 9 * FT, 44 + 11 * FT
     cut = [(xd - DOOR_HW, xd + DOOR_HW) for xd in (x0 + DOOR_IN, x1 - DOOR_IN)] if doors else []
 
@@ -423,6 +427,19 @@ def coach(m, x0, ln=80 * FT, doors=False):
         for y in (-hw - 1, hw - 1):
             _box(m, "steel", xd - 14, y, zf + 4, xd + 14, y + 2, zb - 10)
     for xe in (x0 - 6, x1):                                                   # diaphragms
+        if closed and xe < x0:   # rear of the train: shut end (build_vmf.py trains() keeps its brush end wall)
+            _box(m, "tuscan", x0 - 2, -hw, zf, x0 + 1, hw, zb)                          # end panel
+            _box(m, "steel", xe, -30, zf, xe + 4, 30, zb - 6)                           # closed diaphragm
+            _box(m, "tuscan", xe - 1, -14, zf + 4, xe, 14, zb - 12)                     # end door
+            _box(m, "carwin", xe - 2, -9, zf + 40, xe - 1, 9, zf + 64)                  # end door window
+            _box(m, "steel", xe - 4, -hw + 4, zf - 14, xe + 4, hw - 4, zf - 2)          # buffer beam
+            for y in (-hw + 6, hw - 22):                                                # steps and grab irons
+                _box(m, "steel", xe - 8, y, zf - 26, xe, y + 16, zf - 22)
+                _box(m, "steel", x0 - 4, y + 7, zf + 10, x0 - 2, y + 9, zf + 70)
+            for y in (-hw + 10, hw - 10):                                               # red marker lamps
+                _box(m, "steel", x0 - 6, y - 5, zb - 20, x0 - 2, y + 5, zb - 8)
+                _box(m, "marker", x0 - 8, y - 3, zb - 18, x0 - 6, y + 3, zb - 10)
+            continue
         if doors:   # moving coach: a frame round the walk-through gangway (build_vmf.py GANGW)
             for b in ((-30, zf, -GANG_Y, zb - 6), (GANG_Y, zf, 30, zb - 6), (-GANG_Y, GANG_Z[1], GANG_Y, zb - 6)):
                 _box(m, "steel", xe, b[0], b[1], xe + 6, b[2], b[3])
@@ -665,6 +682,13 @@ def pcoach():
     return m
 
 
+def pcoach_end():
+    """Cab polish (2026-12-13): the rear coach of a moving train, pcoach with the SMD -x end shut."""
+    m = Mesh()
+    coach(m, -40 * FT, doors=True, closed=True)
+    return m
+
+
 def pdd1():
     """Moving trains: the DD1 alone, origin at its rear end (SMD x 0), front at +64 ft."""
     m = Mesh()
@@ -672,7 +696,7 @@ def pdd1():
     return m
 
 
-DYNAMIC = {"pcoach", "pdd1"}      # parented to the moving trains: no $staticprop
+DYNAMIC = {"pcoach", "pcoach_end", "pdd1"}      # parented to the moving trains: no $staticprop
 
 QC_SCALE = {"clock_group": 1.5}
 
@@ -703,7 +727,7 @@ def collision(name, m):
     return c
 
 
-MODELS = {"pcoach": pcoach, "pdd1": pdd1, "train": train, "clock": clock, "conc_rib_x": conc_rib_x, "conc_rib_yo": conc_rib_yo, "conc_rib_ym": conc_rib_ym, "conc_diag_o": conc_diag_o, "conc_diag_m": conc_diag_m, "lattice": lattice, "corinthian": corinthian, "lamp": lamp, "cassatt": cassatt, "doric": doric, "eagle": eagle, "clock_group": clock_group, "balustrade": balustrade, "dining_set": dining_set, "chandelier": chandelier, "pendant": pendant, "lunch_counter": lunch_counter, "bench": bench}
+MODELS = {"pcoach": pcoach, "pcoach_end": pcoach_end, "pdd1": pdd1, "train": train, "clock": clock, "conc_rib_x": conc_rib_x, "conc_rib_yo": conc_rib_yo, "conc_rib_ym": conc_rib_ym, "conc_diag_o": conc_diag_o, "conc_diag_m": conc_diag_m, "lattice": lattice, "corinthian": corinthian, "lamp": lamp, "cassatt": cassatt, "doric": doric, "eagle": eagle, "clock_group": clock_group, "balustrade": balustrade, "dining_set": dining_set, "chandelier": chandelier, "pendant": pendant, "lunch_counter": lunch_counter, "bench": bench}
 
 
 def build():

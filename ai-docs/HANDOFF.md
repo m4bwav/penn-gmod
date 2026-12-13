@@ -92,8 +92,9 @@ Updated: 2026-12-03 (askwright sweep)
 
 - 2026-12-13 (moving-trains prompt, outside the chain): 0.8.0 moving trains on tracks 1/3/5, see log/2026-12-13-140000-change-trains.md, decisions/2026-12-13-moving-trains.md; tests tools/train.sh (11 PASS). Run python tools/penn_textures.py after adding a texture: compile.sh does not.
 - 2026-12-13 (train polish): 0.8.1 seats and gangways in the coaches, train.sh 12 PASS (gangway step), log/2026-12-13-154500-train-polish.md.
+- 2026-12-13 (cab polish): 0.8.2 closed rear end on the last coach (pcoach_end.mdl, red marker lamps), train_rear camera, train.sh 12 PASS, log/2026-12-13-163000-rear-end.md.
 ## Next
-0. Trains polish: seats in the coaches, gangways between cars, lit coach windows in the platform light.
+0. Trains polish: seats, gangways (0.8.1) and the closed rear end (0.8.2) done. Left: lit coach windows in the platform light.
 1. Moynihan Train Hall: answered 2026-12-03, skip it (decisions/2026-12-03-no-moynihan.md). No new area; any further work is 1910 polish (item 4). Re-run tools/nav.sh after any walkable change.
 2. Exterior polish: done in session 49 (figures with limbs, clock face raised above the parapet).
 3. 0.7.0 released (session 51).
