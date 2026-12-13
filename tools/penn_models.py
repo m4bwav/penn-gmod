@@ -367,27 +367,58 @@ def _truck(m, x, r=18, base=8 * FT):
         _box(m, "steel", x - base / 2 - 14, y, r - 8, x + base / 2 + 14, y + 6, r + 10)
 
 
-def coach(m, x0, ln=80 * FT):
+DOOR_HW, DOOR_Z = 24, (48, 140)   # pcoach vestibule door openings: half width; sill and head above the rail
+DOOR_IN = 3 * FT                  # door centre from each coach end; build_vmf.py trains() matches
+
+
+def coach(m, x0, ln=80 * FT, doors=False):
     """PRR P70-style steel coach (1910s): Tuscan red body 10 ft wide on two four-wheel trucks, a row
-    of lit windows each side, clerestory roof, end vestibules. Built along SMD +x from x0."""
+    of lit windows each side, clerestory roof, end vestibules. Built along SMD +x from x0.
+    doors=True (pcoach, the moving trains): open vestibule doorways on both sides instead of the
+    painted door plates; the doors themselves are func_door brushes in build_vmf.py trains()."""
     x1, hw, zf, zb, zr = x0 + ln, 60, 44, 44 + 9 * FT, 44 + 11 * FT
+    cut = [(xd - DOOR_HW, xd + DOOR_HW) for xd in (x0 + DOOR_IN, x1 - DOOR_IN)] if doors else []
+
+    def B(mat, a0, b0, c0, a1, b1, c1):   # _box minus the doorways (x span, z DOOR_Z), full width
+        pieces = [(a0, a1, c0, c1)]
+        for u0, u1 in cut:
+            nxt = []
+            for p0, p1, q0, q1 in pieces:
+                if p1 <= u0 or p0 >= u1 or q1 <= DOOR_Z[0] or q0 >= DOOR_Z[1]:
+                    nxt.append((p0, p1, q0, q1))
+                    continue
+                if p0 < u0:
+                    nxt.append((p0, u0, q0, q1))
+                if p1 > u1:
+                    nxt.append((u1, p1, q0, q1))
+                lo, hi = max(p0, u0), min(p1, u1)
+                if q0 < DOOR_Z[0]:
+                    nxt.append((lo, hi, q0, DOOR_Z[0]))
+                if q1 > DOOR_Z[1]:
+                    nxt.append((lo, hi, DOOR_Z[1], q1))
+            pieces = nxt
+        # Moving coach: side slabs only, so no top face of a full-width box shows inside the car.
+        ys = [(b0, b0 + 4), (b1 - 4, b1)] if doors else [(b0, b1)]
+        for p0, p1, q0, q1 in pieces:
+            for y0, y1 in ys:
+                _box(m, mat, p0, y0, q0, p1, y1, q1)
     _truck(m, x0 + 9 * FT)
     _truck(m, x1 - 9 * FT)
     _box(m, "steel", x0 + 6, -hw + 8, zf - 10, x1 - 6, hw - 8, zf)             # underframe
     _box(m, "steel", x0 + 20 * FT, -40, zf - 30, x1 - 20 * FT, 40, zf - 10)   # battery and tanks
-    _box(m, "tuscan", x0 + 6, -hw, zf, x1 - 6, hw, zf + 34)                   # below the windows
-    _box(m, "tuscan", x0 + 6, -hw, zf + 64, x1 - 6, hw, zb)                   # letter board
+    B("tuscan", x0 + 6, -hw, zf, x1 - 6, hw, zf + 34)                         # below the windows
+    B("tuscan", x0 + 6, -hw, zf + 64, x1 - 6, hw, zb)                         # letter board
     n = 16                                                                    # windows a side
     xs = [x0 + 8 * FT + i * (ln - 16 * FT) / n for i in range(n + 1)]
     for x in xs:                                                              # piers between windows
-        _box(m, "tuscan", x - 6, -hw, zf + 34, x + 6, hw, zf + 64)
+        B("tuscan", x - 6, -hw, zf + 34, x + 6, hw, zf + 64)
     for xa, xb in ((x0 + 6, xs[0] - 6), (xs[-1] + 6, x1 - 6)):                # vestibule ends, no windows
-        _box(m, "tuscan", xa, -hw, zf + 34, xb, hw, zf + 64)
-    _box(m, "carwin", xs[0], -hw + 3, zf + 34, xs[-1], hw - 3, zf + 64)       # glass set back 3 u
+        B("tuscan", xa, -hw, zf + 34, xb, hw, zf + 64)
+    B("carwin", xs[0], -hw + 3, zf + 34, xs[-1], hw - 3, zf + 64)             # glass set back 3 u
     # Roof: a low arch up to the clerestory, then the clerestory and its rounded top.
     _xprism(m, "steel", [(-hw - 2, zb), (-hw + 10, zb + 9), (-40, zb + 14), (-40, zr - 6), (-30, zr - 1),
                          (30, zr - 1), (40, zr - 6), (40, zb + 14), (hw - 10, zb + 9), (hw + 2, zb)], x0 + 4, x1 - 4)
-    for xd in (x0 + 3 * FT, x1 - 3 * FT):                                     # vestibule doors
+    for xd in ((x0 + DOOR_IN, x1 - DOOR_IN) if not doors else ()):           # vestibule doors
         for y in (-hw - 1, hw - 1):
             _box(m, "steel", xd - 14, y, zf + 4, xd + 14, y + 2, zb - 10)
     for xe in (x0 - 6, x1):                                                   # diaphragms
@@ -621,6 +652,23 @@ def bench():
 
 
 # Session 39: the clock group read small from the street; studiomdl scales it up.
+def pcoach():
+    """Moving trains (2026-12-13): one coach centred on the origin, open doorways, no $staticprop
+    (parented to a func_tracktrain)."""
+    m = Mesh()
+    coach(m, -40 * FT, doors=True)
+    return m
+
+
+def pdd1():
+    """Moving trains: the DD1 alone, origin at its rear end (SMD x 0), front at +64 ft."""
+    m = Mesh()
+    dd1(m, 0)
+    return m
+
+
+DYNAMIC = {"pcoach", "pdd1"}      # parented to the moving trains: no $staticprop
+
 QC_SCALE = {"clock_group": 1.5}
 
 # Session 58: no MDL had a collision model, so the solid="6" props (columns, benches, tables,
@@ -650,7 +698,7 @@ def collision(name, m):
     return c
 
 
-MODELS = {"train": train, "clock": clock, "conc_rib_x": conc_rib_x, "conc_rib_yo": conc_rib_yo, "conc_rib_ym": conc_rib_ym, "conc_diag_o": conc_diag_o, "conc_diag_m": conc_diag_m, "lattice": lattice, "corinthian": corinthian, "lamp": lamp, "cassatt": cassatt, "doric": doric, "eagle": eagle, "clock_group": clock_group, "balustrade": balustrade, "dining_set": dining_set, "chandelier": chandelier, "pendant": pendant, "lunch_counter": lunch_counter, "bench": bench}
+MODELS = {"pcoach": pcoach, "pdd1": pdd1, "train": train, "clock": clock, "conc_rib_x": conc_rib_x, "conc_rib_yo": conc_rib_yo, "conc_rib_ym": conc_rib_ym, "conc_diag_o": conc_diag_o, "conc_diag_m": conc_diag_m, "lattice": lattice, "corinthian": corinthian, "lamp": lamp, "cassatt": cassatt, "doric": doric, "eagle": eagle, "clock_group": clock_group, "balustrade": balustrade, "dining_set": dining_set, "chandelier": chandelier, "pendant": pendant, "lunch_counter": lunch_counter, "bench": bench}
 
 
 def build():
@@ -674,8 +722,8 @@ def build():
             (SRC / f"{name}_phys.smd").write_text(collision(name, m).smd(), encoding="ascii", newline="\n")
             phys = f'$collisionmodel "{name}_phys.smd" {{\n $concave\n $maxconvexpieces 16\n}}\n'
         (SRC / f"{name}.qc").write_text(phys +
-            f'$modelname "penn/{name}.mdl"\n' + (f'$scale {QC_SCALE[name]}\n' if name in QC_SCALE else '') + f'$body body "{name}.smd"\n$cdmaterials "models/penn/"\n'
-            f'$staticprop\n$surfaceprop "stone"\n$sequence idle "{name}.smd"\n', encoding="ascii", newline="\n")
+            f'$modelname "penn/{name}.mdl"\n' + (f'$scale {QC_SCALE[name]}\n' if name in QC_SCALE else '') + f'$body body "{name}.smd"\n$cdmaterials "models/penn/"\n' +
+            ('' if name in DYNAMIC else '$staticprop\n') + f'$surfaceprop "stone"\n$sequence idle "{name}.smd"\n', encoding="ascii", newline="\n")
         r = subprocess.run([str(G / "bin" / "studiomdl.exe"), "-game", str(G / "garrysmod"), "-nop4",
                             str(SRC / f"{name}.qc")], capture_output=True, text=True)
         if r.returncode or "ERROR" in r.stdout:

@@ -13,6 +13,7 @@ rm -rf build/addon && mkdir -p build/addon/maps
 cp src/gm_penn_station.bsp build/addon/maps/
 mkdir -p build/addon/maps/thumb && cp src/thumb/gm_penn_station.png build/addon/maps/thumb/   # spawn-menu icon
 [ -f src/gm_penn_station.nav ] && cp src/gm_penn_station.nav build/addon/maps/   # from tools/nav.sh
+mkdir -p build/addon/lua/autorun/server && cp tools/lua/penn_trains_sv.lua build/addon/lua/autorun/server/   # moving trains controller
 cat > build/addon/addon.json <<'EOF'
 {
 	"title": "gm_penn_station",

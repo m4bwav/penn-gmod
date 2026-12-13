@@ -1,0 +1,5 @@
+$modelname "penn/pdd1.mdl"
+$body body "pdd1.smd"
+$cdmaterials "models/penn/"
+$surfaceprop "stone"
+$sequence idle "pdd1.smd"

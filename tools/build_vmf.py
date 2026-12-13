@@ -561,25 +561,146 @@ def dining_lunch(W, det, ents):
 P_W = 30 * FT
 
 
+# Moving trains (2026-12-13, decisions/2026-12-13-moving-trains.md). Track index -> direction along y
+# (+1 eastbound: from the west tunnel to the east tunnel under the waiting room).
+MOVING = {1: 1, 3: -1, 5: 1}
+TPORT = 128            # half width of a moving track's portal and tunnel
+TUN = 6000             # tunnel length beyond each end wall
+HIDE = 3000            # hidden stops S and H lie this far inside the tunnels (tools/lua/penn_trains_sv.lua)
+CARS = (-972, 0, 972)  # coach centres in the train frame (x forward); 80 ft coaches 81 ft apart
+DD1_X = 1458           # rear of the DD1 in the train frame; it is 64 ft long
+CL, CW, FLOOR, ROOF = 474, 52, 48, 146   # inside half-length, inside half-width, floor and ceiling over the rail
+DOORX, DOORW, DOORTOP = (-432, 432), 24, 140   # door centres in a coach, half width, head (penn_models DOOR_*)
+TEX_CWALL, TEX_CFLOOR, TEX_CCEIL, TEX_CDOOR = "penn/car_wall", "penn/car_floor", "penn/car_ceil", "penn/car_door"
+
+
+def box6(b, tex, faces):
+    """Box b with one material per face: faces {normal: material}, the rest tex."""
+    x0, y0, z0, x1, y1, z1 = b
+    pts = {(1, 0, 0): [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (-1, 0, 0): [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1)],
+           (0, 1, 0): [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1)], (0, -1, 0): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1)],
+           (0, 0, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1)], (0, 0, -1): [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0)]}
+    s = "".join(vmf_lib.side(q, n, faces.get(n, tex)) for n, q in pts.items())
+    return "solid\n{\n\t\"id\" \"%d\"\n%s}\n" % (nid(), s)
+
+
+def car_uv(top, height):
+    # Wall and door textures mapped once from top down to top - height (512 px).
+    sv = height / 512
+
+    def uv(n):
+        u = "[0 1 0 0] 0.25" if abs(n[0]) > 0.5 else "[1 0 0 0] 0.25"
+        return (u, "[0 0 -1 %g] %g" % (top / sv, sv)) if abs(n[2]) < 0.5 else vmf_lib.axes_for(n, 0.25)
+    return uv
+
+
+def trains(W, ents, tracks):
+    """Two trains per MOVING track, each one func_tracktrain: the inside of three coaches as brushes
+    (unlit materials inside, nodraw outside), a nodraw block for the DD1, fold-down trap plates at the
+    doorways, parented pcoach/pdd1 skins and two func_door leaves per doorway on both sides (each
+    island platform serves two tracks). Path per track: S (hidden, entry tunnel, teleport flag) ->
+    P (platform) -> H (hidden, exit tunnel) -> S. tools/lua/penn_trains_sv.lua drives them."""
+    E = ents.append
+    vmf_lib.FACEUV[TEX_CWALL] = car_uv(P_RAIL + ROOF, ROOF - FLOOR)
+    vmf_lib.FACEUV[TEX_CDOOR] = car_uv(P_RAIL + DOORTOP, DOORTOP - FLOOR)
+    nd = "tools/toolsnodraw"
+    mid = (PY0 + CY1) // 2
+    centre = (CARS[0] - CL + DD1_X + 64 * FT) // 2      # middle of the train's length in the train frame
+    for i, d in sorted(MOVING.items()):
+        tx = tracks[i]
+        west, east = PY0 - T - HIDE, CY1 + T + HIDE
+        sy, hy = (west, east) if d > 0 else (east, west)
+        py = mid - d * centre
+        pre = "pnt_%d" % i
+        E(ent("path_track", (tx, sy, P_RAIL), targetname=pre + "_S", target=pre + "_P", spawnflags="16"))
+        E(ent("path_track", (tx, py, P_RAIL), targetname=pre + "_P", target=pre + "_H"))
+        E(ent("path_track", (tx, hy, P_RAIL), targetname=pre + "_H", target=pre + "_S"))
+        # A train that starts ON the node before the teleport node drives back along the path
+        # (gm_penn_modern, solutions/moving-trains-in-source.md): train 2 starts 64 u short of H.
+        E(ent("path_track", (tx, hy - d * 64, P_RAIL), targetname=pre + "_H0", target=pre + "_H"))
+        for k, oy in ((1, sy), (2, hy - d * 64)):
+            name = "%s_%d" % (pre, k)
+
+            def wb(x0, y0, z0, x1, y1, z1):   # train frame (x forward along d, +y to its left) to world
+                xs = sorted((tx - d * y0, tx - d * y1))
+                ys = sorted((oy + d * x0, oy + d * x1))
+                return xs[0], ys[0], P_RAIL + z0, xs[1], ys[1], P_RAIL + z1
+
+            def inner(b, n, tex):   # nodraw box whose face toward the inside (train-frame normal n) is tex
+                return box6(wb(*b), nd, {(-d * n[1], d * n[0], n[2]): tex})
+            sol = [box(tx - 8, oy - 8, P_RAIL - 8, tx + 8, oy + 8, P_RAIL + 8, "tools/toolsorigin"),
+                   box(*wb(DD1_X + 8, -56, 30, DD1_X + 64 * FT - 8, 56, 170), nd)]
+            for c in CARS:
+                x0, x1 = c - CL, c + CL
+                sol.append(inner((x0, -CW - 4, 40, x1, CW + 4, FLOOR), (0, 0, 1), TEX_CFLOOR))
+                sol.append(inner((x0, -CW - 4, ROOF, x1, CW + 4, ROOF + 6), (0, 0, -1), TEX_CCEIL))
+                sol.append(inner((x0 - 4, -CW, FLOOR, x0, CW, ROOF), (1, 0, 0), TEX_CWALL))
+                sol.append(inner((x1, -CW, FLOOR, x1 + 4, CW, ROOF), (-1, 0, 0), TEX_CWALL))
+                xs = [x0] + [c + o + s * DOORW for o in DOORX for s in (-1, 1)] + [x1]
+                for sy_ in (-1, 1):   # both sides: walls between and beside the doorways, headers, doors
+                    yb = (-CW - 4, -CW) if sy_ < 0 else (CW, CW + 4)
+                    for j in range(0, len(xs) - 1, 2):
+                        sol.append(inner((xs[j], yb[0], FLOOR, xs[j + 1], yb[1], ROOF), (0, -sy_, 0), TEX_CWALL))
+                    for o in DOORX:
+                        dc = c + o
+                        sol.append(inner((dc - DOORW, yb[0], DOORTOP, dc + DOORW, yb[1], ROOF), (0, -sy_, 0), TEX_CWALL))
+                        sol.append(box(*wb(dc - DOORW, min(sy_ * 60, sy_ * 112), 44, dc + DOORW, max(sy_ * 60, sy_ * 112), FLOOR),
+                                       TEX_STEEL))   # trap plate over the platform gap
+                        ly = (CW + 4, CW + 8) if sy_ > 0 else (-CW - 8, -CW - 4)
+                        for s in (-1, 1):   # leaves meet at dc and slide outward along the car
+                            lb = wb(min(dc, dc + s * DOORW), ly[0], FLOOR, max(dc, dc + s * DOORW), ly[1], DOORTOP)
+                            E(ent("func_door", solids=box(*lb, TEX_CDOOR), targetname=name + "_door",
+                                  parentname=name, movedir="0 %d 0" % (90 if s * d > 0 else 270), speed="36",
+                                  lip="2", wait="600", forceclosed="0", dmg="0", spawnflags="4096",
+                                  noise1="", noise2="", _minlight="0"))
+                E(ent("prop_dynamic", (tx, oy + d * c, P_RAIL), model="models/penn/pcoach.mdl",
+                      angles="0 %d 0" % (0 if d > 0 else 180), parentname=name, solid="0", disableshadows="1"))
+            E(ent("prop_dynamic", (tx, oy + d * DD1_X, P_RAIL), model="models/penn/pdd1.mdl",
+                  angles="0 %d 0" % (0 if d > 0 else 180), parentname=name, solid="0", disableshadows="1"))
+            E(ent("func_tracktrain", solids="".join(sol), targetname=name, target=pre + ("_S" if k == 1 else "_H0"),
+                  startspeed="600", speed="0", height="0", wheels="50", bank="0", orientationtype="0",
+                  spawnflags=str(1 | 2 | 16 | 512), dmg="0", volume="0", _minlight="0"))
+
+
 def platforms(W, det, ents, wells, sw):
     W(box(-HX - T, PY0 - T, P_BED - 32, HX + T, CY1 + T, P_BED, TEX_FLOOR))     # track bed
     W(box(-HX - T, PY0 - T, -64, HX + T, CY0 - T, 0, TEX_FLOOR))                 # ceiling west of the concourse
     for x0, x1 in ((-HX - T, -HX), (HX, HX + T)):                                # 31st / 33rd St walls
         W(box(x0, PY0, P_BED, x1, CY1, -64, TEX_WALL))
-    W(box(-HX - T, CY1, P_BED, HX + T, CY1 + T, -64, TEX_WALL))                  # east end
     # West wall: a 16 ft dark portal over every track, a black tunnel 40 ft deep behind it.
     tracks = [(-HX + wells[0] - P_W // 2) // 2]
     tracks += [(wells[i] + wells[i + 1]) // 2 for i in range(len(wells) - 1)]
     tracks += [(HX + wells[-1] + P_W // 2) // 2]
     # The outer tracks run 12 ft from the side walls: clamp their portals to the room, or the wall
     # pieces between come out inside-out and the world bounds go infinite (session 28).
-    ops = [(max(-HX, t - 84), min(HX, t + 84)) for t in tracks]
+    # Moving trains (2026-12-13): the MOVING tracks get wider portals and TUN long tunnels at both ends.
+    ow = lambda i: TPORT if i in MOVING else 84
+    ops = [(max(-HX, t - ow(i)), min(HX, t + ow(i))) for i, t in enumerate(tracks)]
+    eops = [(tracks[i] - TPORT, tracks[i] + TPORT) for i in sorted(MOVING)]
+    eedges = [-HX - T] + [v for o in eops for v in o] + [HX + T]
+    for i in range(0, len(eedges), 2):                                           # east end
+        W(box(eedges[i], CY1, P_BED, eedges[i + 1], CY1 + T, -64, TEX_WALL))
+    for a, b in eops:
+        W(box(a, CY1, P_BED + 16 * FT + 12, b, CY1 + T, -64, TEX_WALL))
+    for i in sorted(MOVING):                                                     # long black tunnels
+        a, b = tracks[i] - TPORT, tracks[i] + TPORT
+        for y0, y1 in ((PY0 - T - TUN, PY0 - T), (CY1 + T, CY1 + T + TUN)):
+            bk = "tools/toolsblack"
+            W(box(a - 16, y0, P_BED - 16, a, y1, -64, bk))
+            W(box(b, y0, P_BED - 16, b + 16, y1, -64, bk))
+            W(box(a, y0, P_BED + 16 * FT + 12, b, y1, -64, bk))
+            W(box(a, y0, P_BED - 16, b, y1, P_BED, bk))
+            W(box(a, y0 - 16, P_BED - 16, b, y0, -64, bk) if y0 < PY0 else box(a, y1, P_BED - 16, b, y1 + 16, -64, bk))
+            for g in (-28, 28):
+                det(box(tracks[i] + g - 2, y0, P_BED, tracks[i] + g + 2, y1, P_RAIL, TEX_STEEL))
     edges = [-HX] + [v for o in ops for v in o] + [HX]
     for i in range(0, len(edges), 2):
         if edges[i + 1] > edges[i]:
             W(box(edges[i], PY0 - T, P_BED, edges[i + 1], PY0, -64, TEX_WALL))
-    for a, b in ops:
+    for i, (a, b) in enumerate(ops):
         W(box(a, PY0 - T, P_BED + 16 * FT + 12, b, PY0, -64, TEX_WALL))
+        if i in MOVING:
+            continue
         W(box(a - 16, PY0 - T - 40 * FT, P_BED, a, PY0 - T, P_BED + 16 * FT + 12, "tools/toolsblack"))
         W(box(b, PY0 - T - 40 * FT, P_BED, b + 16, PY0 - T, P_BED + 16 * FT + 12, "tools/toolsblack"))
         W(box(a, PY0 - T - 40 * FT, P_BED + 16 * FT + 12, b, PY0 - T, -64, "tools/toolsblack"))
@@ -587,12 +708,9 @@ def platforms(W, det, ents, wells, sw):
     for t in tracks:                                                             # rails, standard gauge
         for g in (-28, 28):
             det(box(t + g - 2, PY0 - T - 40 * FT, P_BED, t + g + 2, CY1, P_RAIL, TEX_STEEL))
-    # Session 29: a train (three coaches and a DD1 electric) on the middle track, engine west.
-    ents.append(ent("prop_static", (tracks[3], CY1 - 20 * FT, P_RAIL), angles="0 180 0",
-                    model="models/penn/train.mdl", solid="6", disableshadows="1"))
-    # Session 30: a second train standing at the next platform west, its rear 120 ft further in.
-    ents.append(ent("prop_static", (tracks[1], CY1 - 140 * FT, P_RAIL), angles="0 180 0",
-                    model="models/penn/train.mdl", solid="6", disableshadows="1"))
+    # Sessions 29-30 stood two static trains (train.mdl) on tracks 3 and 1; since 2026-12-13 those
+    # tracks and track 5 carry the moving trains (trains()).
+    trains(W, ents, tracks)
     for c in wells:
         W(box(c - P_W // 2, PY0, P_BED, c + P_W // 2, CY1, P_TOP, TEX_FLOOR))
         # Session 30: stone coping along both platform edges, 2 ft wide, 3 in proud, 4 in overhang.
@@ -635,7 +753,7 @@ def build():
     # Sealed nodraw hull around everything.
     X0, X1 = -EX_FX - EX_XS - 32 - 256, EX_FX + EX_XS + 32 + 256     # session 36: full Seventh Ave front
     # Session 15: the hull now reaches past the Seventh Avenue block opposite (colonnade()).
-    Y0, Y1 = PY0 - T - 40 * FT - 16 - 256, YB + T + VEST + T + 117 * FT + 32 + 256
+    Y0, Y1 = PY0 - T - TUN - 16 - 256, max(YB + T + VEST + T + 117 * FT + 32 + 256, CY1 + T + TUN + 16 + 256)
     Z0, Z1 = -384, top + 128                 # session 23: below the track stairs (landing at -240)
     for b in ((X0, Y0, Z0 - 64, X1, Y1, Z0), (X0, Y0, Z1, X1, Y1, Z1 + 64),
               (X0 - 64, Y0, Z0, X0, Y1, Z1), (X1, Y0, Z0, X1 + 64, Y1, Z1),

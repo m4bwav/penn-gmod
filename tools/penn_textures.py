@@ -222,3 +222,31 @@ save(img, "ext_glass", "glass")
 (MAT / "ext_glass.vmt").write_text('"LightmappedGeneric"\n{\n\t"$basetexture" "penn/ext_glass"\n'
                                    '\t"$envmap" "env_cubemap"\n\t"$envmaptint" "[0.3 0.3 0.3]"\n\t"$surfaceprop" "glass"\n}\n',
                                    encoding="ascii", newline="\n")
+
+# Moving trains (2026-12-13): the inside of each coach and its vestibule doors are func_tracktrain /
+# func_door brushes, unlit so the cars read as lit inside wherever the train is (lightmaps stay where
+# vrad baked them). car_wall and car_door are mapped once over their height (build_vmf.py car_uv).
+UNLIT_CAR = '"UnlitGeneric"\n{\n\t"$basetexture" "penn/%s"\n\t"$surfaceprop" "%s"\n}\n'
+
+
+def save_unlit(img, name, surf):
+    save(img, name, surf)
+    (MAT / f"{name}.vmt").write_text(UNLIT_CAR % (name, surf), encoding="ascii", newline="\n")
+
+
+def rows(spec):
+    """N x N image from (v0, v1, rgb) bands over the height, top first, with a little grain."""
+    img = np.zeros((N, N, 3))
+    for v0, v1, c in spec:
+        img[int(v0 * N):int(v1 * N)] = c
+    return img + fbm(N, 4)[..., None] * 8
+
+
+# 1910 coach: mahogany wainscot, dark window band with brass rails, green plush seat backs, cream
+# clerestory ceiling, linoleum floor, varnished wooden vestibule doors with a window.
+save_unlit(rows([(0, .06, (196, 170, 120)), (.06, .10, (150, 112, 48)), (.10, .42, (30, 34, 40)),
+                 (.42, .46, (150, 112, 48)), (.46, .70, (46, 78, 52)), (.70, 1, (92, 46, 26))]), "car_wall", "wood")
+save_unlit(rows([(0, 1, (88, 62, 44))]), "car_floor", "wood")
+save_unlit(rows([(0, .4, (226, 214, 180)), (.4, .6, (248, 236, 200)), (.6, 1, (226, 214, 180))]), "car_ceil", "wood")
+save_unlit(rows([(0, .05, (70, 36, 20)), (.05, .40, (28, 32, 38)), (.40, .45, (70, 36, 20)), (.45, 1, (104, 54, 30))]),
+           "car_door", "wood")

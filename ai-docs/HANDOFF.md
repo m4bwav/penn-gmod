@@ -90,7 +90,9 @@ Updated: 2026-12-03 (askwright sweep)
 - 2026-12-03 sweep: Mark answered ask/moynihan-scope "No: polish the 1910 station instead"; set consumed, decision recorded. Chain not restarted (raise the session cap in this file and the continue prompt to resume polish).
 - Session 60: chain closed. Moynihan (ask/moynihan-scope) still unanswered, so no new area; map stays at 0.7.3. To resume, answer the page, raise the session cap in this file and in the continue prompt's chain bound, and start the prompt again.
 
+- 2026-12-13 (moving-trains prompt, outside the chain): 0.8.0 moving trains on tracks 1/3/5, see log/2026-12-13-140000-change-trains.md, decisions/2026-12-13-moving-trains.md; tests tools/train.sh (11 PASS). Run python tools/penn_textures.py after adding a texture: compile.sh does not.
 ## Next
+0. Trains polish: seats in the coaches, gangways between cars, lit coach windows in the platform light.
 1. Moynihan Train Hall: answered 2026-12-03, skip it (decisions/2026-12-03-no-moynihan.md). No new area; any further work is 1910 polish (item 4). Re-run tools/nav.sh after any walkable change.
 2. Exterior polish: done in session 49 (figures with limbs, clock face raised above the parapet).
 3. 0.7.0 released (session 51).

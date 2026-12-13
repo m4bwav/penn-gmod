@@ -1,0 +1,5 @@
+$modelname "penn/pcoach.mdl"
+$body body "pcoach.smd"
+$cdmaterials "models/penn/"
+$surfaceprop "stone"
+$sequence idle "pcoach.smd"
